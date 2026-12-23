@@ -1,0 +1,13 @@
+table,dataset,variant,n,metric,archived_mean_percent,rerun_mean_percent,delta_pp
+5,ksc,full,30,OA,99.989653,99.987780,-0.001873
+5,ksc,full,30,AA,99.973703,99.976903,+0.003200
+5,ksc,full,30,Kappa,99.988200,99.986047,-0.002153
+5,ksc,lite,30,OA,99.997180,99.997180,+0.000000
+5,ksc,lite,30,AA,99.991630,99.991630,+0.000000
+5,ksc,lite,30,Kappa,99.996780,99.996780,+0.000000
+5,hanchuan,full,30,OA,94.197633,94.192860,-0.004773
+5,hanchuan,full,30,AA,94.519637,94.515280,-0.004357
+5,hanchuan,full,30,Kappa,93.229723,93.224193,-0.005530
+5,hanchuan,lite,30,OA,94.121923,94.123947,+0.002023
+5,hanchuan,lite,30,AA,94.298423,94.300560,+0.002137
+5,hanchuan,lite,30,Kappa,93.138330,93.140670,+0.002340

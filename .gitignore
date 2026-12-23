@@ -1,0 +1,12 @@
+data/
+results/
+*.mat
+*.pt
+*.pth
+*.npz
+*.ckpt
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.DS_Store

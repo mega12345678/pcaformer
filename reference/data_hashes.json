@@ -1,0 +1,26 @@
+{
+  "ksc/KSC_data.mat": {
+    "sha256": "939a513192127debe57db3979c63195009961c86e9033467dfdf62520f9cd4d7",
+    "bytes": 110657728
+  },
+  "ksc/KSC_gt.mat": {
+    "sha256": "219c94c3e3257e11bd46673acca607e57dfaa0f42ccde109850b996fa5788a8e",
+    "bytes": 314552
+  },
+  "whuhi/WHU-Hi-HanChuan/WHU_Hi_HanChuan.mat": {
+    "sha256": "0325fec99c6a010c30caaf2a8ed5355f7032fcfdd9daf7581226dfa92f233798",
+    "bytes": 275694944
+  },
+  "whuhi/WHU-Hi-HanChuan/WHU_Hi_HanChuan_gt.mat": {
+    "sha256": "48d28286269799a6247333907beeb03eb0c1f394bf240e5f64feb4954cd8d4dc",
+    "bytes": 20335
+  },
+  "salinas/salinas_corrected.mat": {
+    "sha256": "5ec1c0d22f56d18ecd336f8e35735863c0f160682e04e0c18ef3f89a3334d87d",
+    "bytes": 26552770
+  },
+  "salinas/salinas_gt.mat": {
+    "sha256": "ecfab4d31ef5553f097943235d8ea502038eb4a2067b2ad10b33e37c949955e2",
+    "bytes": 4277
+  }
+}

@@ -1,0 +1,10 @@
+table,protocol,dataset,full_OA_percent,lite_OA_percent
+5,random30,ksc,99.99,99.997
+5,random30,hanchuan,94.198,94.122
+5,random30,salinas,96.806,97.383
+6,randomfull,ksc,99.976,99.997
+6,randomfull,hanchuan,95.829,96.11
+6,randomfull,salinas,97.582,98.07
+7,disjoint,ksc,81.601,80.527
+7,disjoint,hanchuan,89.439,90.154
+7,disjoint,salinas,91.179,91.825

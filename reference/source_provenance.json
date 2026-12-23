@@ -1,0 +1,12 @@
+{
+  "original_source_sha256": "675e53c9c55676f335aa026798caf1782ed37551e562761616ef017d316b9e3e",
+  "released_source_sha256": "1af47f4ca59200ebf6c9c8f8abdffdc6cd3f55740b1301d9860d95f8aaa39deb",
+  "origin": "GH1B/GH1C historical PCAFormer_R2_runs/pcaformer_r2.py; MR_H3 replay variant and MR_B2B split manifest",
+  "modifications": [
+    "Lite combined no_gate+no_fusion and restricted ablation choices",
+    "split hash validation",
+    "strict CUDA extension and no GUI data selection",
+    "Nonfinite loss guard, full spectral count guard; original training backend defaults retained",
+    "unified standalone training entry point; historical multi-model runners not redistributed"
+  ]
+}

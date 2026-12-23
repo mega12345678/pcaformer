@@ -180,7 +180,7 @@ parser.add_argument('--ckpt_dir', type=str, default='', help='save every trained
 parser.add_argument('--log_file', type=str, default=None, help='RESULT / CONFMAT lines are appended here (default: pcaformer_results/<dataset>_<protocol>.txt)')
 parser.add_argument('--confmat', action='store_true', help='print the test confusion matrix of every seed')
 parser.add_argument('--split_only', action='store_true', help='build the split of the first seed, print counts and the overlap check, then stop')
-parser.add_argument('--ablation', choices=['full','stream1','stream2','random_pca','frozen_pca','no_gate','no_preconv','no_pixel_attention','no_fgem','no_bypass','no_mamba','no_fusion'], default='full')
+parser.add_argument('--ablation', choices=['full','no_gate+no_fusion'], default='full')
 parser.add_argument('--uniform_wd', action='store_true', help='apply the same weight decay to all trainable parameters')
 parser.add_argument('--selftest', action='store_true', help='build the model for every dataset / protocol, compare the parameter counts and run a forward pass; no data needed')
 args = parser.parse_args()
@@ -242,9 +242,7 @@ def resolve_data_dir(ds, data_dir):
     for c in candidates:
         if c and ok(c):
             return str(Path(c).resolve())
-    picked = _pick_dialog('dir', 'Select the folder with the {} cube ({}) and ground truth ({})'.format(ds['title'], ds['hsi_files'][0], ds['gt_files'][0]))
-    if picked and ok(picked):
-        return str(Path(picked).resolve())
+    
     raise FileNotFoundError('Could not find {} and {}. Give the folder with --data_dir. Tried: {}'.format(
         ds['hsi_files'], ds['gt_files'], [c for c in candidates if c]))
 
@@ -703,7 +701,7 @@ def make_mamba(d_model):
                 from mamba_ssm import Mamba as _M
                 cls, name = _M, 'mamba_ssm.Mamba (CUDA)'
             except Exception as e:
-                print('mamba_ssm not usable ({}); using the pure-PyTorch Mamba.'.format(type(e).__name__))
+                raise RuntimeError('CUDA Mamba extension required for benchmark training') from e
         _MAMBA['cls'], _MAMBA['name'] = cls, name
         print('Mamba implementation:', name, flush=True)
     return _MAMBA['cls'](d_model=d_model, d_state=16, d_conv=4, expand=2)
@@ -847,7 +845,7 @@ class PCAFormer(nn.Module):
         self.ablation = ablation
         if ablation == 'frozen_pca':
             self.pca_project.proj[0].weight.requires_grad_(False)
-        if ablation == 'no_gate': self.spectral_gate = nn.Identity()
+        if 'no_gate' in ablation.split('+'): self.spectral_gate = nn.Identity()
         if ablation == 'no_preconv': self.pre1 = self.pre3 = nn.Identity()
         if ablation == 'no_pixel_attention': self.pa1 = self.pa3 = nn.Identity()
         if ablation == 'no_mamba': self.mamba_stack1 = nn.ModuleList(); self.mamba_stack3 = nn.ModuleList()
@@ -862,7 +860,7 @@ class PCAFormer(nn.Module):
             for name in ('pad','pre','pa','fgem','bypass','gate','rope','norm','mamba_stack'):
                 setattr(self, name + ('_pca' if removed == '3' else '_full') if name == 'pad' else name + removed, None)
             if ablation == 'stream1': self.pca_project = None
-        if ablation == 'no_fusion':
+        if 'no_fusion' in ablation.split('+'):
             self.trf = nn.Identity()
             self.cls_token = None
 
@@ -982,6 +980,8 @@ def train_model(cfg, build, cube, tr_xy, tr_y, device, seed, tr_cap=None):
                 h = (1 - alpha) * h + alpha * h[torch.randperm(h.shape[0], device=h.device)]
             out = model(h, cc)
             loss = criterion(out, y)
+            if not bool(torch.isfinite(loss)):
+                raise RuntimeError('Nonfinite training loss')
             loss.backward()
             if cfg.clip > 0:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=cfg.clip)
@@ -1102,6 +1102,10 @@ def summarize_runs(rows, class_names, with_caption):
 def main():
     if args.selftest:
         sys.exit(run_selftest())
+    if not args.split_only and not torch.cuda.is_available():
+        raise RuntimeError('CUDA is required for benchmark training; use reproduce.py --preflight for CPU split verification')
+    if args.caption is not False or args.legacy_hanchuan or args.no_rope:
+        parser.error('This release is image-only with active RoPE')
     if not args.dataset:
         parser.error('--dataset is required (ksc, hanchuan or salinas), or use --selftest')
     ds = DATASETS[args.dataset]
@@ -1170,6 +1174,8 @@ def main():
         assert len(set(sel.tolist())) == nb_target
         print('{}-BAND INPUT: cube cut from {} to {} evenly spaced bands, indices {}'.format(nb_target, n_all, nb_target, sel.tolist()))
         raw = np.ascontiguousarray(raw[:, :, sel])
+    if n_all != FULL_BANDS[args.dataset]:
+        raise RuntimeError('Unexpected original spectral band count')
     n_bands = raw.shape[2]
     print('data dir: {} | HSI {} | GT {} | labelled {:,}'.format(data_dir, raw.shape, gt.shape, int((gt > 0).sum())))
     for c in range(C):
@@ -1221,6 +1227,11 @@ def main():
             x = np.asarray(x, dtype='<i8'); x = x[np.lexsort((x[:,1],x[:,0]))]
             return hashlib.sha256(x.tobytes()).hexdigest()
         log_line('SPLIT_HASH seed={} train={} test={} n_train={} n_test={}'.format(seed, split_hash(tr_xy), split_hash(te_xy), len(tr_xy), len(te_xy)))
+        import json
+        archive = json.loads((Path(__file__).resolve().parent.parent / 'reference' / 'split_hashes.json').read_text())
+        key = ('disjoint' if split_mode == 'disjoint' else 'random30' if n_bands == 30 else 'randomfull') + '/' + args.dataset + '/' + str(seed)
+        if [split_hash(tr_xy), split_hash(te_xy)] != archive[key]:
+            raise RuntimeError('Historical split mismatch: ' + key)
         if args.split_only:
             print('\nsplit-only run finished (no training)')
             return
